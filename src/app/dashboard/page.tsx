@@ -1972,7 +1972,6 @@ export default function UserDashboardPage() {
                     { id: "analytics", label: "Analytics & Streams", icon: Activity },
                     { id: "catalog", label: "Katalog Musik (Song ID)", icon: ListMusic },
                     { id: "generator", label: "Studio AI Cover Art", icon: Sparkles },
-                    { id: "edit-video", label: "Edit Video", icon: Video, href: "https://www.serasas.biz.id/" },
                     { id: "remove-vocal", label: "Remove Vocal", icon: Sliders, href: "https://vocalremover.org/" },
                     { id: "upload", label: "Submit Track Rilis Baru", icon: UploadCloud },
                     { id: "artists", label: "Profil Artis & Creator", icon: Mic2 },

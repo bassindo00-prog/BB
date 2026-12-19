@@ -17,7 +17,6 @@ const links = [
   { name: "Katalog Musik", href: "/dashboard/catalog", icon: Library },
   { name: "Publisher Catalog", href: "/dashboard/publisher-catalog", icon: BookOpen },
   { name: "Katalog Damarlangit", href: "/dashboard/katalog-damarlangit", icon: BookOpen },
-  { name: "Edit Video", href: "https://www.serasas.biz.id/", icon: Video },
   { name: "Remove Vocal", href: "https://vocalremover.org/", icon: Sliders },
   { name: "Upload Music", href: "/dashboard/upload", icon: UploadCloud },
   { name: "My Releases", href: "/dashboard/releases", icon: Disc },
