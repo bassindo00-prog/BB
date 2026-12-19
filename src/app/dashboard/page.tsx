@@ -470,41 +470,177 @@ export default function UserDashboardPage() {
     showNotice(`✓ Cover Artwork "${file.name}" dipilih.`);
   };
 
-  // Robust Direct & Fast Uploader to Cloudflare R2
+  // Robust Direct & Chunked Multipart Uploader to Cloudflare R2 (supports up to 150MB on Vercel)
   const uploadFileWithFallback = async (
     file: File,
     fileType: "audio" | "cover",
     onProgress?: (msg: string) => void
   ) => {
-    const sizeMB = (file.size / (1024 * 1024)).toFixed(2) + " MB";
-    onProgress?.(
-      `Mengunggah ${fileType === "audio" ? "Master Audio" : "Cover Artwork"}: ${file.name} (${sizeMB})...`
-    );
+    const label = fileType === "audio" ? "Master Audio" : "Cover Artwork";
+    const totalMB = (file.size / (1024 * 1024)).toFixed(2);
+    const SINGLE_UPLOAD_MAX = 3.5 * 1024 * 1024; // Keep safely below Vercel's 4.5MB limit
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("type", fileType);
-    formData.append("uploadType", fileType);
-    formData.append("fileType", fileType);
+    // Small file: single fast request to /api/upload
+    if (file.size <= SINGLE_UPLOAD_MAX) {
+      onProgress?.(`Mengunggah ${label}: ${file.name} (${totalMB} MB)...`);
 
-    const res = await fetch("/api/upload", {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("type", fileType);
+      formData.append("uploadType", fileType);
+      formData.append("fileType", fileType);
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await safeParseJson(res);
+      if (!res.ok || (!data.ok && !data.success) || (!data.key && !data.url)) {
+        const errMsg =
+          data?.error || `Upload gagal (HTTP ${res.status}): ${res.statusText}`;
+        throw new Error(`Upload gagal (${label}): ${errMsg}`);
+      }
+
+      return {
+        key: data.key || data.url,
+        publicUrl: data.url || `/api/storage/${data.key}`,
+      };
+    }
+
+    // Large file (> 3.5MB, up to 150MB): R2 Multipart Upload in 6MiB parts sent as 3MiB sub-chunks
+    const PART_SIZE = 6 * 1024 * 1024; // 6 MiB (>= 5 MiB S3/R2 minimum per non-final part)
+    const SUB_CHUNK_SIZE = 3 * 1024 * 1024; // 3 MiB (safely below Vercel 4.5MB body limit)
+
+    onProgress?.(`Menyiapkan upload ${label}: ${file.name} (${totalMB} MB)...`);
+
+    const initRes = await fetch("/api/upload/chunk", {
       method: "POST",
-      body: formData,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "init",
+        filename: file.name,
+        contentType: file.type || (fileType === "audio" ? "audio/mpeg" : "image/jpeg"),
+        fileType,
+        fileSize: file.size,
+      }),
     });
-
-    const data = await safeParseJson(res);
-    if (!res.ok || (!data.ok && !data.success) || (!data.key && !data.url)) {
-      const errMsg =
-        data?.error || `Upload gagal (HTTP ${res.status}): ${res.statusText}`;
+    const initData = await safeParseJson(initRes);
+    if (!initRes.ok || !initData?.ok || !initData?.uploadId) {
       throw new Error(
-        `Upload gagal (${fileType === "audio" ? "Master Audio" : "Cover Artwork"}): ${errMsg}`
+        `Upload gagal (${label}): ${initData?.error || `Init failed (HTTP ${initRes.status})`}`
       );
     }
 
-    return {
-      key: data.key || data.url,
-      publicUrl: data.url || `/api/storage/${data.key}`,
-    };
+    const { uploadId, key, bucket } = initData;
+    const completedParts: Array<{ PartNumber: number; ETag: string }> = [];
+    let uploadedBytes = 0;
+
+    try {
+      const totalParts = Math.ceil(file.size / PART_SIZE);
+
+      for (let partIdx = 0; partIdx < totalParts; partIdx++) {
+        const partNumber = partIdx + 1;
+        const partStart = partIdx * PART_SIZE;
+        const partEnd = Math.min(file.size, partStart + PART_SIZE);
+        const partBlob = file.slice(partStart, partEnd);
+
+        const subChunks: Blob[] = [];
+        if (partBlob.size <= SUB_CHUNK_SIZE) {
+          subChunks.push(partBlob);
+        } else {
+          subChunks.push(partBlob.slice(0, SUB_CHUNK_SIZE));
+          subChunks.push(partBlob.slice(SUB_CHUNK_SIZE));
+        }
+
+        for (let subIdx = 0; subIdx < subChunks.length; subIdx++) {
+          const isFlush = subIdx === subChunks.length - 1;
+          const chunkBlob = subChunks[subIdx];
+
+          let chunkData: any = null;
+          let lastErr: Error | null = null;
+
+          // Retry up to 3x per sub-chunk for flaky mobile connections
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+              const fd = new FormData();
+              fd.append("uploadId", uploadId);
+              fd.append("key", key);
+              fd.append("bucket", bucket);
+              fd.append("partNumber", String(partNumber));
+              fd.append("subIndex", String(subIdx));
+              fd.append("flush", isFlush ? "true" : "false");
+              fd.append("chunk", chunkBlob, `part-${partNumber}-${subIdx}.bin`);
+
+              const chunkRes = await fetch("/api/upload/chunk", {
+                method: "POST",
+                body: fd,
+              });
+              chunkData = await safeParseJson(chunkRes);
+              if (!chunkRes.ok || !chunkData?.ok) {
+                throw new Error(
+                  chunkData?.error || `Chunk part ${partNumber} gagal (HTTP ${chunkRes.status})`
+                );
+              }
+              lastErr = null;
+              break;
+            } catch (err: any) {
+              lastErr = err instanceof Error ? err : new Error(String(err));
+              if (attempt < 3) {
+                await new Promise((r) => setTimeout(r, 800 * attempt));
+              }
+            }
+          }
+
+          if (lastErr) {
+            throw lastErr;
+          }
+
+          uploadedBytes += chunkBlob.size;
+          const pct = Math.min(99, Math.round((uploadedBytes / file.size) * 100));
+          const doneMB = (uploadedBytes / (1024 * 1024)).toFixed(1);
+          onProgress?.(`Mengunggah ${label}: ${pct}% (${doneMB} / ${totalMB} MB)...`);
+
+          if (isFlush && chunkData?.etag) {
+            completedParts.push({
+              PartNumber: partNumber,
+              ETag: chunkData.etag,
+            });
+          }
+        }
+      }
+
+      onProgress?.(`Menyelesaikan upload ${label}...`);
+      const completeRes = await fetch("/api/upload/chunk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "complete",
+          uploadId,
+          key,
+          bucket,
+          parts: completedParts,
+        }),
+      });
+      const completeData = await safeParseJson(completeRes);
+      if (!completeRes.ok || !completeData?.ok || !completeData?.url) {
+        throw new Error(
+          completeData?.error || `Finalisasi upload gagal (HTTP ${completeRes.status})`
+        );
+      }
+
+      return {
+        key: completeData.key || key,
+        publicUrl: completeData.url,
+      };
+    } catch (err: any) {
+      fetch("/api/upload/chunk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "abort", uploadId, key, bucket }),
+      }).catch(() => {});
+      throw new Error(`Upload gagal (${label}): ${err?.message || "Koneksi terputus"}`);
+    }
   };
 
   // Open Review & Submit Modal
