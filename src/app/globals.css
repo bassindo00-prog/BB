@@ -1,0 +1,579 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@700;800;900&display=swap');
+/* @import "locomotive-scroll/dist/locomotive-scroll.css"; */
+
+@import "tailwindcss";
+
+@theme {
+  --font-general: "general", sans-serif;
+  --font-circular-web: "circular-web", sans-serif;
+  --font-robert-medium: "robert-medium", sans-serif;
+  --font-robert-regular: "robert-regular", sans-serif;
+  --font-zentry: "zentry", sans-serif;
+}
+
+/* Subtle Analog Film Grain Overlay */
+.bg-noise {
+  background-image: radial-gradient(rgba(244, 241, 234, 0.06) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Pause ticker on hover */
+.ticker-wrap:hover .ticker-move {
+  animation-play-state: paused;
+}
+
+/* Custom Industrial Range Input */
+input[type=range] {
+  -webkit-appearance: none;
+  background: transparent;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: #262623;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 22px;
+  width: 14px;
+  background: #FF4D1C;
+  cursor: ew-resize;
+  margin-top: -9px;
+  border: 2px solid #F4F1EA;
+}
+
+/* Brutalist Hard Shadow */
+.hard-shadow {
+  box-shadow: 6px 6px 0px #262623;
+}
+.hard-shadow-orange {
+  box-shadow: 5px 5px 0px #FF4D1C;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    height: 100%;
+  }
+
+  body {
+    background: #050508;
+    color: #ffffff;
+    height: 100%;
+    overflow-x: hidden;
+  }
+
+  @font-face {
+    font-family: "circular-web";
+    src: url("/fonts/circularweb-book.woff2") format("woff2");
+  }
+
+  @font-face {
+    font-family: "general";
+    src: url("/fonts/general.woff2") format("woff2");
+  }
+
+  @font-face {
+    font-family: "robert-medium";
+    src: url("/fonts/robert-medium.woff2") format("woff2");
+  }
+
+  @font-face {
+    font-family: "robert-regular";
+    src: url("/fonts/robert-regular.woff2") format("woff2");
+  }
+
+  @font-face {
+    font-family: "zentry";
+    src: url("/fonts/zentry-regular.woff2") format("woff2");
+  }
+}
+
+/* Three Body Loading Spinner */
+.three-body {
+  --uib-size: 40px;
+  --uib-speed: 0.8s;
+  --uib-color: #ff5e00;
+  position: relative;
+  display: inline-block;
+  height: var(--uib-size);
+  width: var(--uib-size);
+  animation: spin78236 calc(var(--uib-speed) * 2.5) infinite linear;
+}
+
+.three-body__dot {
+  position: absolute;
+  height: 100%;
+  width: 30%;
+}
+
+.three-body__dot:after {
+  content: "";
+  position: absolute;
+  height: 0%;
+  width: 100%;
+  padding-bottom: 100%;
+  background-color: var(--uib-color);
+  border-radius: 50%;
+}
+
+.three-body__dot:nth-child(1) {
+  bottom: 5%;
+  left: 0;
+  transform: rotate(60deg);
+  transform-origin: 50% 85%;
+}
+
+.three-body__dot:nth-child(1)::after {
+  bottom: 0;
+  left: 0;
+  animation: wobble1 var(--uib-speed) infinite ease-in-out;
+  animation-delay: calc(var(--uib-speed) * -0.3);
+}
+
+.three-body__dot:nth-child(2) {
+  bottom: 5%;
+  right: 0;
+  transform: rotate(-60deg);
+  transform-origin: 50% 85%;
+}
+
+.three-body__dot:nth-child(2)::after {
+  bottom: 0;
+  left: 0;
+  animation: wobble1 var(--uib-speed) infinite calc(var(--uib-speed) * -0.15) ease-in-out;
+}
+
+.three-body__dot:nth-child(3) {
+  bottom: -5%;
+  left: 0;
+  transform: translateX(116.666%);
+}
+
+.three-body__dot:nth-child(3)::after {
+  top: 0;
+  left: 0;
+  animation: wobble2 var(--uib-speed) infinite ease-in-out;
+}
+
+@keyframes spin78236 {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes wobble1 {
+  0%, 100% { transform: translateY(0%) scale(1); opacity: 1; }
+  50% { transform: translateY(-66%) scale(0.65); opacity: 0.8; }
+}
+
+@keyframes wobble2 {
+  0%, 100% { transform: translateY(0%) scale(1); opacity: 1; }
+  50% { transform: translateY(66%) scale(0.65); opacity: 0.8; }
+}
+
+@layer utilities {
+  .indicator-line {
+    @apply h-1 w-[2px] rounded-full bg-white transition-all duration-200 ease-in-out;
+  }
+  .border-hsla {
+    @apply border border-white/20;
+  }
+
+  .nav-hover-btn {
+    @apply relative ms-10 font-general text-xs uppercase text-blue-50 after:absolute after:-bottom-0.5 after:left-0 after:h-[2px] after:w-full after:origin-bottom-right after:scale-x-0 after:bg-neutral-800 after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.65_0.05_0.36_1)] hover:after:origin-bottom-left hover:after:scale-x-100 dark:after:bg-white cursor-pointer;
+  }
+
+  .floating-nav {
+    @apply bg-black rounded-lg border;
+  }
+
+  .absolute-center {
+    @apply absolute top-1/2 left-1/2 translate-x-[-50%] translate-y-[-50%];
+  }
+
+  .flex-center {
+    @apply flex justify-center items-center;
+  }
+
+  .mask-clip-path {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .small-mask {
+    clip-path: polygon(22% 34%, 78% 33%, 84% 84%, 14% 84%);
+  }
+  .special-font b {
+    font-family: "zentry", "Syne", sans-serif;
+    font-feature-settings: "ss01" on;
+  }
+
+  .hero-heading {
+    @apply uppercase font-zentry font-[900] text-5xl sm:right-10 sm:text-7xl md:text-9xl lg:text-[12rem];
+  }
+
+  .about-subtext {
+    @apply absolute bottom-72 left-1/2 w-full max-w-96 -translate-x-1/2 text-center font-circular-web text-lg md:max-w-[34rem];
+  }
+
+  .about-image {
+    @apply absolute left-1/2 top-0 z-20 h-[60vh] w-96 origin-center -translate-x-1/2 overflow-hidden rounded-3xl md:w-[30vw];
+  }
+
+  .animated-title {
+    @apply flex flex-col gap-1 text-7xl uppercase leading-[.8] text-white sm:px-32 md:text-[6rem];
+  }
+
+  .animated-word {
+    @apply font-zentry font-black opacity-0;
+    transform: translate3d(10px, 51px, -60px) rotateY(60deg) rotateX(-40deg);
+    transform-origin: 50% 50% -150px !important;
+    will-change: opacity, transform;
+    perspective: 600px;
+  }
+
+  .bento-tilt_1 {
+    @apply relative border border-white/20 col-span-2 overflow-hidden rounded-md transition-transform duration-300 ease-out;
+  }
+
+  .bento-tilt_2 {
+    @apply relative col-span-1 row-span-1 overflow-hidden rounded-md transition-transform duration-300 ease-out;
+  }
+
+  .bento-title {
+    @apply uppercase md:text-6xl text-4xl font-black font-zentry;
+  }
+
+  .story-img-container {
+    @apply relative md:h-dvh h-[90vh] w-full;
+    filter: url("#flt_tag");
+  }
+
+  .story-img-mask {
+    @apply absolute left-0 top-0 size-full overflow-hidden md:left-[20%] md:top-[-10%] md:size-4/5;
+    clip-path: polygon(4% 0, 83% 21%, 100% 73%, 0% 100%);
+  }
+
+  .story-img-content {
+    @apply absolute w-full opacity-100 left-10 top-16 md:left-0 md:top-10 lg:left-[-300px] lg:top-[-100px];
+    transform: translate3d(0, 0, 0) rotateX(0) rotateY(0) rotateZ(0) scale(1);
+  }
+
+  .gallery-img-container {
+    @apply size-64 overflow-hidden bg-violet-300;
+  }
+
+  .gallery-img {
+    @apply size-full bg-cover;
+  }
+
+  .gallery-img-4 {
+    @apply sm:size-80 md:h-96 md:w-[25rem] rounded-lg;
+  }
+
+  .sword-man-clip-path {
+    clip-path: polygon(16% 0, 89% 15%, 75% 100%, 0 97%);
+  }
+
+  .contact-clip-path-1 {
+    clip-path: polygon(25% 0%, 74% 0, 69% 64%, 34% 73%);
+  }
+
+  .contact-clip-path-2 {
+    clip-path: polygon(29% 15%, 85% 30%, 50% 100%, 10% 64%);
+  }
+}
+
+/* ZENTRY & BREAKOUT ID ANIMATIONS & CLIP PATHS */
+.font-zentry {
+  font-family: 'zentry', 'Syne', 'Bebas Neue', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-editorial {
+  font-family: 'Bebas Neue', 'Syne', sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.special-font b {
+  font-family: 'Syne', sans-serif;
+}
+
+/* Audio Indicator Line in Navbar */
+.indicator-line {
+  background-color: white;
+  width: 2.5px;
+  height: 6px;
+  margin: 0 1.5px;
+  border-radius: 9999px;
+  transition: height 0.25s ease, background-color 0.25s ease;
+}
+
+.indicator-line.active {
+  animation: bounce-equalizer 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes bounce-equalizer {
+  0% {
+    height: 4px;
+    background-color: #ff5e00;
+  }
+  100% {
+    height: 18px;
+    background-color: #a855f7;
+  }
+}
+
+/* Geometric Clip Paths for Zentry Scrollytelling */
+.clip-hero-initial {
+  clip-path: polygon(14% 0%, 72% 0%, 90% 90%, 0% 100%);
+  border-radius: 0 0 25% 10%;
+}
+
+.clip-about {
+  clip-path: polygon(4% 0%, 96% 0%, 100% 95%, 0% 100%);
+}
+
+.story-img-mask {
+  clip-path: polygon(4% 0%, 83% 21%, 100% 73%, 0% 90%);
+}
+
+.contact-clip-path-1 {
+  clip-path: polygon(25% 0%, 74% 0%, 69% 64%, 0% 61%);
+}
+
+.contact-clip-path-2 {
+  clip-path: polygon(29% 0%, 70% 0%, 100% 100%, 0% 100%);
+}
+
+/* Animated moving diagonal stripes inside the 76% Release Completion battery card */
+@keyframes stripeSlide {
+  0% {
+    background-position: 0 0;
+  }
+
+  100% {
+    background-position: 45.25px 0;
+  }
+}
+
+.progress-stripes {
+  background-image: repeating-linear-gradient(-45deg,
+      rgba(255, 255, 255, 0.08),
+      rgba(255, 255, 255, 0.08) 8px,
+      rgba(255, 255, 255, 0.2) 8px,
+      rgba(255, 255, 255, 0.2) 16px);
+  background-size: 45.25px 45.25px;
+  animation: stripeSlide 1.8s linear infinite;
+}
+
+/* Smooth card entrance animation when entering dashboard or switching tabs */
+@keyframes cardFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-enter {
+  animation: cardFadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* SVG Line Chart Path Draw Animation */
+@keyframes svgLineDraw {
+  0% {
+    stroke-dashoffset: 600;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-svg-line {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: svgLineDraw 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Vertical Highlight Pillar Grow Animation */
+@keyframes pillarRise {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-pillar-rise {
+  transform-origin: bottom;
+  animation: pillarRise 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+/* Tooltip Float & Pop Animation */
+@keyframes tooltipFloat {
+
+  0%,
+  100% {
+    transform: translate(-50%, 0px);
+  }
+
+  50% {
+    transform: translate(-50%, -4px);
+  }
+}
+
+.animate-tooltip-float {
+  animation: tooltipFloat 2.8s ease-in-out infinite;
+}
+
+/* Live Equalizer / Audio Waveform Animation */
+@keyframes equalizerPulse {
+
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+
+  50% {
+    transform: scaleY(1.08);
+  }
+}
+
+.animate-eq-bar {
+  transform-origin: center;
+  animation: equalizerPulse 1.4s ease-in-out infinite;
+}
+
+/* Battery Shimmer Sweep */
+@keyframes batteryShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-battery-shimmer {
+  animation: batteryShimmer 2.6s ease-in-out infinite;
+}
+
+/* Smooth infinite marquee for running platforms */
+@keyframes platformScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes platformScrollReverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-platform-marquee,
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: platformScroll 22s linear infinite;
+  will-change: transform;
+}
+
+.animate-platform-marquee-reverse {
+  display: flex;
+  width: max-content;
+  animation: platformScrollReverse 30s linear infinite;
+}
+
+.animate-platform-marquee:hover,
+.animate-platform-marquee-reverse:hover,
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* ============================================================================
+   MULTI-THEME DASHBOARD BACKGROUNDS
+   Card styles & fonts stay 100% original. Only page background transforms.
+   ============================================================================ */
+
+.theme-bg-dark {
+  background: #000000 !important;
+  background: radial-gradient(circle at 50% 20%, #16161d 0%, #09090c 60%, #000000 100%) !important;
+}
+
+.theme-bg-white {
+  background: #f1f5f9 !important;
+  background: radial-gradient(circle at 50% 20%, #ffffff 0%, #e2e8f0 60%, #cbd5e1 100%) !important;
+}
+
+.theme-bg-blue {
+  background: #030d1a !important;
+  background: radial-gradient(circle at 50% 20%, #0f2d57 0%, #071529 60%, #020710 100%) !important;
+}
+
+.theme-bg-purple {
+  background: #5d5b86 !important;
+  background: linear-gradient(135deg, #5d5b86 0%, #6e6c99 50%, #4f4d75 100%) !important;
+}
+
+.theme-bg-yellow {
+  background: #140f02 !important;
+  background: radial-gradient(circle at 50% 20%, #423206 0%, #211903 60%, #0a0801 100%) !important;
+}
+
+/* ============================================================================
+   MOBILE ZOOM PREVENTIONS (iOS Safari & Android)
+   ============================================================================ */
+html, body {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* iOS Safari auto-zooms whenever an input has font-size < 16px */
+@media screen and (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+
+
+
